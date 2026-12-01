@@ -3,6 +3,16 @@
 
     const API_BASE_URL = "/api/v1/products";
     const LOW_STOCK_THRESHOLD = 10;
+    const DEFAULT_CATEGORIES = [
+        "Electronics",
+        "Furniture",
+        "Accessories",
+        "Audio",
+        "Storage",
+        "Networking",
+        "Office Supplies",
+        "Software"
+    ];
     const page = document.body.dataset.page || "home";
 
     let currentProducts = [];
@@ -28,7 +38,6 @@
             document.getElementById("homeInventoryValue").textContent = formatRupees(totalValue);
             document.getElementById("homeLowStock").textContent = lowStockItems.length;
 
-            // Render category pills
             const categoryCounts = products.reduce((acc, p) => {
                 const cat = p.category || "Uncategorized";
                 acc[cat] = (acc[cat] || 0) + 1;
@@ -45,7 +54,6 @@
                         ${escapeHtml(cat)} <span class="ms-1 text-primary fw-bold">(${categoryCounts[cat]})</span>
                     </a>`).join("");
 
-            // Render low-stock preview table
             const lowStockTbody = document.getElementById("homeLowStockTable");
             lowStockTbody.innerHTML = lowStockItems.length === 0
                 ? `<tr><td colspan="4" class="text-center py-3 text-success fw-semibold">All products have healthy stock levels!</td></tr>`
@@ -66,6 +74,20 @@
         const productModal = new bootstrap.Modal(document.getElementById("productModal"));
         const productForm = document.getElementById("productForm");
         const searchInput = document.getElementById("inventorySearchInput");
+        const categorySelect = document.getElementById("categorySelect");
+        const categoryCustom = document.getElementById("categoryCustom");
+
+        categorySelect.addEventListener("change", () => {
+            if (categorySelect.value === "__custom__") {
+                categoryCustom.classList.remove("d-none");
+                categoryCustom.required = true;
+                categoryCustom.focus();
+            } else {
+                categoryCustom.classList.add("d-none");
+                categoryCustom.required = false;
+                categoryCustom.value = "";
+            }
+        });
 
         document.getElementById("btnOpenCreateModal").addEventListener("click", () => openCreateModal(productModal));
         document.getElementById("btnOpenCreateModalSecondary").addEventListener("click", () => openCreateModal(productModal));
@@ -95,9 +117,26 @@
         });
     }
 
+    function syncCategoryDropdownOptions(selectEl, includeCustomOption) {
+        const merged = new Set(DEFAULT_CATEGORIES);
+        currentProducts.forEach(p => {
+            if (p.category && p.category.trim()) merged.add(p.category.trim());
+        });
+
+        const sorted = Array.from(merged).sort((a, b) => a.localeCompare(b));
+        const placeholder = includeCustomOption ? "Select a category..." : "Choose category...";
+        let html = `<option value="" selected disabled>${placeholder}</option>`;
+        html += sorted.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        if (includeCustomOption) {
+            html += `<option value="__custom__">+ Other (Enter Custom Category)</option>`;
+        }
+        selectEl.innerHTML = html;
+    }
+
     async function loadInventory() {
         try {
             currentProducts = await fetchJson(API_BASE_URL);
+            syncCategoryDropdownOptions(document.getElementById("categorySelect"), true);
             renderInventoryTable(currentProducts);
         } catch (error) {
             showAlert(error.message, "danger");
@@ -146,6 +185,8 @@
         resetModalValidation();
         document.getElementById("productId").value = "";
         document.getElementById("productForm").reset();
+        document.getElementById("categoryCustom").classList.add("d-none");
+        document.getElementById("categoryCustom").required = false;
         document.getElementById("productModalLabel").textContent = "Add New Product";
         modal.show();
     }
@@ -156,7 +197,23 @@
             const product = await fetchJson(`${API_BASE_URL}/${productId}`);
             document.getElementById("productId").value = product.productId;
             document.getElementById("productName").value = product.productName;
-            document.getElementById("category").value = product.category;
+
+            const selectEl = document.getElementById("categorySelect");
+            const customEl = document.getElementById("categoryCustom");
+            const optionExists = Array.from(selectEl.options).some(opt => opt.value === product.category);
+
+            if (optionExists) {
+                selectEl.value = product.category;
+                customEl.classList.add("d-none");
+                customEl.required = false;
+                customEl.value = "";
+            } else {
+                selectEl.value = "__custom__";
+                customEl.classList.remove("d-none");
+                customEl.required = true;
+                customEl.value = product.category;
+            }
+
             document.getElementById("price").value = Number(product.price).toFixed(2);
             document.getElementById("quantity").value = product.quantity;
             document.getElementById("productModalLabel").textContent = `Edit Product #${product.productId}`;
@@ -164,6 +221,14 @@
         } catch (error) {
             showAlert(error.message, "danger");
         }
+    }
+
+    function getResolvedCategoryValue() {
+        const selectVal = document.getElementById("categorySelect").value;
+        if (selectVal === "__custom__") {
+            return document.getElementById("categoryCustom").value.trim();
+        }
+        return selectVal.trim();
     }
 
     async function handleProductFormSubmit(event, modal) {
@@ -180,7 +245,7 @@
         const isUpdate = id !== "";
         const payload = {
             productName: document.getElementById("productName").value.trim(),
-            category: document.getElementById("category").value.trim(),
+            category: getResolvedCategoryValue(),
             price: parseFloat(document.getElementById("price").value),
             quantity: parseInt(document.getElementById("quantity").value, 10)
         };
@@ -218,7 +283,8 @@
     function validateProductInputs() {
         let valid = true;
         const nameEl = document.getElementById("productName");
-        const catEl = document.getElementById("category");
+        const selectEl = document.getElementById("categorySelect");
+        const customEl = document.getElementById("categoryCustom");
         const priceEl = document.getElementById("price");
         const qtyEl = document.getElementById("quantity");
 
@@ -226,9 +292,20 @@
         nameEl.setCustomValidity(!name || name.length > 100 ? "Invalid" : "");
         if (!name || name.length > 100) valid = false;
 
-        const cat = catEl.value.trim();
-        catEl.setCustomValidity(!cat || cat.length > 50 ? "Invalid" : "");
-        if (!cat || cat.length > 50) valid = false;
+        const resolvedCat = getResolvedCategoryValue();
+        if (!selectEl.value) {
+            selectEl.setCustomValidity("Invalid");
+            valid = false;
+        } else {
+            selectEl.setCustomValidity("");
+        }
+
+        if (selectEl.value === "__custom__") {
+            customEl.setCustomValidity(!resolvedCat || resolvedCat.length > 50 ? "Invalid" : "");
+            if (!resolvedCat || resolvedCat.length > 50) valid = false;
+        } else {
+            customEl.setCustomValidity("");
+        }
 
         const price = parseFloat(priceEl.value);
         priceEl.setCustomValidity(isNaN(price) || price <= 0 ? "Invalid" : "");
@@ -244,16 +321,25 @@
     function resetModalValidation() {
         document.getElementById("productForm").classList.remove("was-validated");
         document.getElementById("modalAlertContainer").innerHTML = "";
-        ["productName", "category", "price", "quantity"].forEach(id => {
-            document.getElementById(id).setCustomValidity("");
+        ["productName", "categorySelect", "categoryCustom", "price", "quantity"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.setCustomValidity("");
         });
     }
 
     // ==================== REPORTS & ANALYTICS PAGE ====================
-    function initReportsPage() {
+    async function initReportsPage() {
         const minPriceForm = document.getElementById("minPriceForm");
         const categoryForm = document.getElementById("categoryForm");
         const topStockForm = document.getElementById("topStockForm");
+        const filterCategorySelect = document.getElementById("filterCategory");
+
+        try {
+            currentProducts = await fetchJson(API_BASE_URL);
+            syncCategoryDropdownOptions(filterCategorySelect, false);
+        } catch (error) {
+            showAlert(error.message, "danger");
+        }
 
         minPriceForm.addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -268,9 +354,9 @@
 
         categoryForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const val = document.getElementById("filterCategory").value.trim();
+            const val = filterCategorySelect.value.trim();
             if (!val) {
-                showAlert("Please enter a category name.", "warning");
+                showAlert("Please choose a category from the dropdown.", "warning");
                 return;
             }
             await runReport(`${API_BASE_URL}/reports/category?category=${encodeURIComponent(val)}`,
@@ -290,7 +376,7 @@
 
         document.getElementById("btnResetFilters").addEventListener("click", () => {
             minPriceForm.reset();
-            categoryForm.reset();
+            filterCategorySelect.selectedIndex = 0;
             document.getElementById("filterTopStock").value = "5";
             runReport(API_BASE_URL, "Full Catalog Report");
         });
@@ -300,7 +386,7 @@
         const params = new URLSearchParams(window.location.search);
         const preCategory = params.get("category");
         if (preCategory) {
-            document.getElementById("filterCategory").value = preCategory;
+            filterCategorySelect.value = preCategory;
             runReport(`${API_BASE_URL}/reports/category?category=${encodeURIComponent(preCategory)}`,
                 `Report: Category "${preCategory}"`);
         } else {

@@ -95,9 +95,21 @@
                         <div class="invalid-feedback">Please enter a product name (1-100 characters).</div>
                     </div>
                     <div class="mb-3">
-                        <label for="category" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="category" maxlength="50" required placeholder="Electronics">
-                        <div class="invalid-feedback">Please enter a category (1-50 characters).</div>
+                        <label for="categorySelect" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                        <select class="form-select" id="categorySelect" required>
+                            <option value="" selected disabled>Select a category...</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Furniture">Furniture</option>
+                            <option value="Accessories">Accessories</option>
+                            <option value="Audio">Audio</option>
+                            <option value="Storage">Storage</option>
+                            <option value="Networking">Networking</option>
+                            <option value="Office Supplies">Office Supplies</option>
+                            <option value="Software">Software</option>
+                            <option value="__custom__">+ Other (Enter Custom Category)</option>
+                        </select>
+                        <input type="text" class="form-control mt-2 d-none" id="categoryCustom" maxlength="50" placeholder="Enter custom category name">
+                        <div class="invalid-feedback">Please select or enter a category (1-50 characters).</div>
                     </div>
                     <div class="row g-3">
                         <div class="col-md-6">

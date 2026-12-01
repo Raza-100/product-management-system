@@ -99,7 +99,17 @@
                     <form id="categoryForm" novalidate>
                         <label for="filterCategory" class="form-label small fw-semibold">Category</label>
                         <div class="input-group">
-                            <input type="text" class="form-control" id="filterCategory" placeholder="e.g. Electronics" required>
+                            <select class="form-select" id="filterCategory" required>
+                                <option value="" selected disabled>Choose category...</option>
+                                <option value="Electronics">Electronics</option>
+                                <option value="Furniture">Furniture</option>
+                                <option value="Accessories">Accessories</option>
+                                <option value="Audio">Audio</option>
+                                <option value="Storage">Storage</option>
+                                <option value="Networking">Networking</option>
+                                <option value="Office Supplies">Office Supplies</option>
+                                <option value="Software">Software</option>
+                            </select>
                             <button class="btn btn-outline-primary" type="submit">Filter</button>
                         </div>
                     </form>
