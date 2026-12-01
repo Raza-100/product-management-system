@@ -41,7 +41,7 @@
                 return;
             }
             await fetchAndRender(`${API_BASE_URL}/reports/price?minPrice=${encodeURIComponent(minPriceVal)}`,
-                `Report: Products Priced >= $${Number(minPriceVal).toFixed(2)}`);
+                `Report: Products Priced >= ₹${Number(minPriceVal).toFixed(2)}`);
         });
 
         categoryForm.addEventListener("submit", async (e) => {
@@ -99,7 +99,7 @@
                     <td class="fw-semibold text-muted">#${product.productId}</td>
                     <td class="fw-semibold">${escapeHtml(product.productName)}</td>
                     <td><span class="badge bg-light text-dark border">${escapeHtml(product.category)}</span></td>
-                    <td class="text-end font-monospace">$${Number(product.price).toFixed(2)}</td>
+                    <td class="text-end font-monospace">₹${Number(product.price).toFixed(2)}</td>
                     <td class="text-center fw-bold ${isLowStock ? "text-danger" : ""}">${product.quantity}</td>
                     <td class="text-center">${statusBadge}</td>
                     <td class="text-end">
