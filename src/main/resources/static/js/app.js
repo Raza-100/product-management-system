@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
     "use strict";
     const API_BASE_URL = "/api/v1/products";
     const LOW_STOCK_THRESHOLD = 10;

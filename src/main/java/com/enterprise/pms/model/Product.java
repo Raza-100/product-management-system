@@ -1,4 +1,4 @@
-﻿package com.enterprise.pms.model;
+package com.enterprise.pms.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;

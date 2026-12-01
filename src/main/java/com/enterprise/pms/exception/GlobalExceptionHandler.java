@@ -1,4 +1,4 @@
-﻿package com.enterprise.pms.exception;
+package com.enterprise.pms.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;

@@ -1,4 +1,4 @@
-﻿CREATE DATABASE IF NOT EXISTS product_management_db;
+CREATE DATABASE IF NOT EXISTS product_management_db;
 USE product_management_db;
 
 CREATE TABLE IF NOT EXISTS Products (

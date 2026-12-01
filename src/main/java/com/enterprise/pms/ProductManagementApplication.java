@@ -1,4 +1,4 @@
-﻿package com.enterprise.pms;
+package com.enterprise.pms;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
